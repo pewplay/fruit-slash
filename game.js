@@ -1,4 +1,9 @@
 /* Fruit Slash - swipe to slice flying fruit, dodge the bombs.
+ * PewPlay original, revised 14/12/2026: common pp-start/pp-panel shell,
+ * light (dawn) and dark (dusk) sky, a Gentle mode beside the original
+ * Classic and Time Attack, keyboard blade (hold Space + arrow keys),
+ * aria-live announcements and reduced-motion support. Classic and Time
+ * Attack keep their original numbers and saved bests.
  * Plain JavaScript, no dependencies. All art is drawn with the canvas API
  * and every sound is synthesized with Web Audio.
  */
@@ -8,6 +13,12 @@
   var GAME_ID = 'fruit-slash';
   var FONT = 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", "Nunito", "Trebuchet MS", system-ui, sans-serif';
   var TAU = Math.PI * 2;
+  var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function isLight() { return document.documentElement.getAttribute('data-theme') === 'light'; }
+  function announce(msg) {
+    var el = document.getElementById('sr-status');
+    if (el) el.textContent = msg;
+  }
 
   /* ------------------------------------------------------------------ */
   /* Small helpers                                                       */
@@ -645,11 +656,14 @@
     bgCanvas.width = Math.round(W * DPR); bgCanvas.height = Math.round(H * DPR);
     var c = bgCanvas.getContext('2d');
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
-    c.fillStyle = linear(c, 0, 0, 0, H, [[0, '#140a30'], [0.45, '#2c1356'], [0.8, '#5c1d66'], [1, '#93305e']]);
+    var light = isLight();
+    c.fillStyle = light
+      ? linear(c, 0, 0, 0, H, [[0, '#fff3e0'], [0.45, '#ffd9c9'], [0.8, '#ffb7c9'], [1, '#ff9db4']])
+      : linear(c, 0, 0, 0, H, [[0, '#140a30'], [0.45, '#2c1356'], [0.8, '#5c1d66'], [1, '#93305e']]);
     c.fillRect(0, 0, W, H);
     var r = seeded(42), m = Math.min(W, H);
-    // stars
-    for (var i = 0; i < (W * H) / 5000; i++) {
+    // stars (dusk only)
+    for (var i = 0; i < (light ? 0 : (W * H) / 5000); i++) {
       c.fillStyle = 'rgba(255,240,255,' + (0.2 + r() * 0.6) + ')';
       c.beginPath(); c.arc(r() * W, r() * H * 0.6, r() * 1.4 + 0.3, 0, TAU); c.fill();
     }
@@ -657,7 +671,7 @@
     var sx = W * 0.5, sy = H * 1.02, sr = Math.max(m * 0.55, W * 0.32);
     c.fillStyle = radial(c, sx, sy, sr * 0.6, sx, sy, sr * 1.9, [[0, 'rgba(255,140,100,0.32)'], [1, 'rgba(255,120,90,0)']]);
     c.fillRect(0, 0, W, H);
-    c.save(); c.globalAlpha = 0.13; c.translate(sx, sy);
+    c.save(); c.globalAlpha = light ? 0.3 : 0.13; c.translate(sx, sy);
     c.beginPath(); c.arc(0, 0, sr, 0, TAU); c.fillStyle = '#ffb347'; c.fill();
     c.beginPath(); c.arc(0, 0, sr * 0.93, 0, TAU); c.fillStyle = '#fff1d0'; c.fill();
     for (i = 0; i < 12; i++) {
@@ -667,7 +681,7 @@
     }
     c.restore();
     // haze bands
-    c.fillStyle = 'rgba(255,170,200,0.06)';
+    c.fillStyle = light ? 'rgba(255,255,255,0.16)' : 'rgba(255,170,200,0.06)';
     for (i = 0; i < 4; i++) { c.fillRect(0, H * (0.55 + i * 0.09), W, H * 0.025); }
     // palm fronds in the top corners and leaves at the bottom corners
     var s = m * 0.0024 + Math.max(W, H) * 0.0006;
@@ -676,7 +690,7 @@
     drawBush(c, 0, H, s, 1);
     drawBush(c, W, H, s, -1);
     // vignette
-    c.fillStyle = radial(c, W / 2, H / 2, m * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.62, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(8,0,20,0.55)']]);
+    c.fillStyle = radial(c, W / 2, H / 2, m * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.62, [[0, 'rgba(0,0,0,0)'], [1, light ? 'rgba(120,40,60,0.28)' : 'rgba(8,0,20,0.55)']]);
     c.fillRect(0, 0, W, H);
   }
   function drawPalm(c, x, y, s, dir, r) {
@@ -758,7 +772,7 @@
   var game = {
     state: 'menu',           // menu | play | paused | ending | over
     mode: 'classic',
-    score: 0, lives: 3, misses: 0,
+    score: 0, lives: 3, livesMax: 3, misses: 0,
     timeLeft: 60, elapsed: 0,
     sliced: 0, bestCombo: 0,
     waveT: 0, queue: [],
@@ -768,7 +782,7 @@
     shake: 0, flash: 0, ambientT: 0,
     lastTick: 0, now: 0
   };
-  var best = { classic: store.get('best-classic', 0), time: store.get('best-time', 0) };
+  var best = { gentle: store.get('best-gentle', 0), classic: store.get('best-classic', 0), time: store.get('best-time', 0) };
 
   /* ------------------------------------------------------------------ */
   /* Spawning                                                            */
@@ -798,7 +812,12 @@
   // schedule a wave of fruit (and maybe bombs)
   function spawnWave() {
     var d, count, bombs = 0, style, gap;
-    if (game.mode === 'classic') {
+    if (game.mode === 'gentle') {
+      d = clamp(game.score / 160 + game.elapsed / 200, 0, 1);
+      count = 1 + Math.floor(Math.random() * (1.5 + d * 2.5));
+      if (game.elapsed > 8 && Math.random() < 0.12 + d * 0.15) bombs = 1;
+      if (game.elapsed < 4) count = Math.min(count, 2);
+    } else if (game.mode === 'classic') {
       d = clamp(game.score / 160 + game.elapsed / 200, 0, 1);
       count = 1 + Math.floor(Math.random() * (1.5 + d * 4.5));
       if (game.elapsed > 6 && Math.random() < 0.18 + d * 0.3) bombs = d > 0.6 && Math.random() < 0.3 ? 2 : 1;
@@ -819,7 +838,7 @@
       if (style >= 0.8) { opts.x = fountainX + rand(-0.04, 0.04) * W; opts.tx = clamp(fountainX + (i - items.length / 2) * 0.12 * W, 0.1 * W, 0.9 * W); }
       game.queue.push({ delay: i * gap, type: items[i], opts: opts });
     }
-    game.waveT = (game.mode === 'classic' ? lerp(2.1, 1.05, d) : lerp(1.35, 0.9, d)) + rand(0, 0.4) + items.length * gap;
+    game.waveT = (game.mode === 'gentle' ? lerp(2.6, 1.5, d) : game.mode === 'classic' ? lerp(2.1, 1.05, d) : lerp(1.35, 0.9, d)) + rand(0, 0.4) + items.length * gap;
   }
 
   /* ------------------------------------------------------------------ */
@@ -917,11 +936,13 @@
       game.freezeT = 5;
       Sound.freeze();
       addPopup(o.x, o.y - T.rad * 1.6, 'FREEZE!', '#aef0ff', 40 * UNIT + 10, 1.3);
+      announce('Frost Berry: clock frozen for five seconds.');
       sparkBurst(o.x, o.y, 30, ['#ffffff', '#aef0ff', '#6fd2ff'], 420);
     } else if (o.special === 'double') {
       game.doubleT = 7;
       Sound.double();
       addPopup(o.x, o.y - T.rad * 1.6, 'DOUBLE POINTS!', '#ffd23f', 36 * UNIT + 10, 1.3);
+      announce('Golden Plum: double points for seven seconds.');
       sparkBurst(o.x, o.y, 30, ['#fff6b0', '#ffd21f', '#ffffff'], 420);
     }
     if (stroke) {
@@ -933,11 +954,16 @@
   function hitBomb(o) {
     world.blasts.push({ x: o.x, y: o.y, t: 0, max: game.mode === 'classic' ? 1.3 : 0.9 });
     sparkBurst(o.x, o.y, 60, ['#ffffff', '#ffe27a', '#ff8a3a', '#ff3b55'], 900);
-    game.shake = Math.max(game.shake, 26 * UNIT);
-    game.flash = 1;
+    if (!REDUCED) { game.shake = Math.max(game.shake, 26 * UNIT); game.flash = 1; }
     Sound.bomb();
     if (game.mode === 'classic') {
       endGame('bomb', 1.4);
+    } else if (game.mode === 'gentle') {
+      game.lives--; game.misses++;
+      updateHud();
+      addPopup(o.x, o.y - o.r, 'BOOM! -1 LIFE', '#ff5a6e', 36 * UNIT + 10, 1.2);
+      announce('Bomb sliced. ' + game.lives + (game.lives === 1 ? ' life' : ' lives') + ' left.');
+      if (game.lives <= 0) endGame('bomb', 1.4);
     } else {
       var loss = Math.min(game.score, 10);
       game.score -= loss;
@@ -949,8 +975,8 @@
   function addScore(n) {
     game.score += n;
     scoreEl.textContent = game.score;
-    scoreEl.classList.remove('pop'); void scoreEl.offsetWidth; scoreEl.classList.add('pop');
-    clearTimeout(addScore.t); addScore.t = setTimeout(function () { scoreEl.classList.remove('pop'); }, 120);
+    scoreChip.classList.remove('pop'); void scoreChip.offsetWidth; scoreChip.classList.add('pop');
+    clearTimeout(addScore.t); addScore.t = setTimeout(function () { scoreChip.classList.remove('pop'); }, 120);
   }
 
   // a stroke's combo resolves once it stops cutting
@@ -962,18 +988,20 @@
       addPopup(x, y, st.count + ' FRUIT COMBO', '#ffe14d', 34 * UNIT + 10, 1.3);
       addPopup(x, y + 40 * UNIT + 8, '+' + bonus, '#ffffff', 30 * UNIT + 8, 1.3);
       Sound.combo(st.count);
-      game.shake = Math.max(game.shake, 6 * UNIT);
+      announce(st.count + ' fruit combo, plus ' + bonus + ' points. Score ' + game.score + '.');
+      if (!REDUCED) game.shake = Math.max(game.shake, 6 * UNIT);
     }
     if (st.count > game.bestCombo && game.state === 'play') game.bestCombo = st.count;
     st.count = 0; st.cx = 0; st.cy = 0;
   }
 
   function loseLife(o) {
-    if (game.mode !== 'classic' || game.state !== 'play' || o.demo) return;
+    if ((game.mode !== 'classic' && game.mode !== 'gentle') || game.state !== 'play' || o.demo) return;
     game.lives--;
     game.misses++;
     Sound.miss();
-    game.shake = Math.max(game.shake, 8 * UNIT);
+    announce('Fruit missed. ' + game.lives + (game.lives === 1 ? ' life' : ' lives') + ' left.');
+    if (!REDUCED) game.shake = Math.max(game.shake, 8 * UNIT);
     var x = clamp(o.x, 40, W - 40);
     addPopup(x, H - 50 * UNIT - 20, '✖', '#ff3b55', 46 * UNIT + 10, 1.0);
     updateHud();
@@ -989,24 +1017,35 @@
     game.queue.length = 0;
   }
 
+  function saveBest() {
+    if (game.score > best[game.mode]) { best[game.mode] = game.score; store.set('best-' + game.mode, game.score); return true; }
+    return false;
+  }
+
   function startGame(mode) {
     Sound.unlock();
     game.mode = mode;
     game.state = 'play';
-    game.score = 0; game.lives = 3; game.misses = 0;
+    game.score = 0; game.livesMax = mode === 'gentle' ? 5 : 3; game.lives = game.livesMax; game.misses = 0;
     game.timeLeft = 60; game.elapsed = 0; game.sliced = 0; game.bestCombo = 0;
     game.waveT = 0.9; game.specialT = rand(6, 9);
     game.freezeT = 0; game.doubleT = 0; game.endT = 0; game.flash = 0;
     game.lastTick = 61;
+    store.set('played', store.get('played', 0) + 1);
     clearWorld();
     world.stains.length = 0;
-    showScreen(null);
+    startEl.classList.add('hidden');
+    overlay.classList.add('hidden');
     hud.classList.remove('hidden');
     btnPause.classList.remove('hidden');
     timerEl.classList.toggle('hidden', mode !== 'time');
-    livesEl.classList.toggle('hidden', mode !== 'classic');
+    livesEl.classList.toggle('hidden', mode === 'time');
+    buildLives();
     updateHud();
     addPopup(W / 2, H * 0.45, mode === 'time' ? '60 SECONDS!' : 'SLICE!', '#ffffff', 52 * UNIT + 12, 1.0);
+    announce(mode === 'time' ? 'Time Attack: sixty seconds. Slice the fruit, bombs cost ten points.'
+      : mode === 'gentle' ? 'Gentle: five lives. Slice the fruit, a bomb costs one life.'
+      : 'Classic: three lives. Slice the fruit, never touch a bomb.');
     Sound.start();
   }
 
@@ -1023,29 +1062,36 @@
   function showGameOver() {
     game.state = 'over';
     hud.classList.add('hidden');
-    var key = game.mode, isBest = game.score > best[key];
-    if (isBest) { best[key] = game.score; store.set('best-' + key, game.score); }
-    var titles = { bomb: ['Boom!', 'You sliced a bomb.'], lives: ['Game Over', 'Three fruits got away.'], time: ["Time's Up!", 'Sixty juicy seconds.'] };
-    document.getElementById('overTitle').textContent = titles[game.endReason][0];
-    document.getElementById('overSub').textContent = titles[game.endReason][1];
-    document.getElementById('overScore').textContent = game.score;
-    document.getElementById('newBest').classList.toggle('hidden', !(isBest && game.score > 0));
-    document.getElementById('statFruit').textContent = game.sliced;
-    document.getElementById('statCombo').textContent = game.bestCombo;
-    document.getElementById('statBest').textContent = best[key];
-    showScreen(overScreen);
+    var isBest = saveBest();
+    var titles = {
+      bomb: ['Boom!', game.mode === 'gentle' ? 'The last bomb took your last life.' : 'You sliced a bomb.'],
+      lives: ['Game Over', game.livesMax === 5 ? 'Five fruits got away.' : 'Three fruits got away.'],
+      time: ["Time's Up!", 'Sixty juicy seconds.']
+    };
+    ovTitle.textContent = game.mode === 'time' ? 'TIME ATTACK' : game.mode === 'gentle' ? 'GENTLE' : 'CLASSIC';
+    ovName.textContent = titles[game.endReason][0];
+    ovText.textContent = titles[game.endReason][1] + ' Score ' + game.score +
+      (isBest && game.score > 0 ? ' — new best!' : ' (best ' + best[game.mode] + ').') +
+      ' ' + game.sliced + ' fruits sliced, best combo ' + game.bestCombo + '.';
+    ovPrimary.textContent = 'Play again';
+    ovSecondary.textContent = 'Main menu';
+    overlay.classList.remove('hidden');
+    announce(titles[game.endReason][0] + ' ' + ovText.textContent);
     Sound.over();
     refreshBests();
     game.ambientT = 1.5;
+    ovPrimary.focus();
   }
 
   function goMenu() {
+    if (game.state === 'play' || game.state === 'paused') saveBest();
     game.state = 'menu';
     clearWorld();
     hud.classList.add('hidden');
     btnPause.classList.add('hidden');
+    overlay.classList.add('hidden');
     refreshBests();
-    showScreen(menu);
+    startEl.classList.remove('hidden');
     game.ambientT = 0.4;
   }
 
@@ -1053,12 +1099,20 @@
     if (game.state !== 'play') return;
     game.state = 'paused';
     for (var id in strokes) delete strokes[id];
-    showScreen(pauseScreen);
+    ovTitle.textContent = game.mode === 'time' ? 'TIME ATTACK' : game.mode === 'gentle' ? 'GENTLE' : 'CLASSIC';
+    ovName.textContent = 'Paused';
+    ovText.textContent = 'Score ' + game.score + (game.mode === 'time'
+      ? ', ' + Math.ceil(game.timeLeft) + ' seconds left.'
+      : ', ' + game.lives + (game.lives === 1 ? ' life' : ' lives') + ' left.');
+    ovPrimary.textContent = 'Resume';
+    ovSecondary.textContent = 'Main menu';
+    overlay.classList.remove('hidden');
+    ovPrimary.focus();
   }
   function resumeGame() {
     if (game.state !== 'paused') return;
     game.state = 'play';
-    showScreen(null);
+    overlay.classList.add('hidden');
   }
 
   /* ------------------------------------------------------------------ */
@@ -1067,6 +1121,7 @@
   function update(dt) {
     game.now += dt;
     if (game.state === 'paused') return;
+    kbStep(dt);
 
     // time scale: frost slows the world, game over gets a slow-motion beat
     var ts = 1;
@@ -1160,6 +1215,7 @@
 
     // combos resolve shortly after the blade stops cutting
     for (var id in strokes) { var st = strokes[id]; if (st.count && game.now - st.lastSlice > 0.25) resolveCombo(st); }
+    if (kb.stroke.count && game.now - kb.stroke.lastSlice > 0.25) resolveCombo(kb.stroke);
 
     // blade trails fade
     for (i = trails.length - 1; i >= 0; i--) {
@@ -1169,7 +1225,7 @@
     }
 
     // background bokeh
-    if (world.bokeh.length < 16) world.bokeh.push({ x: rand(0, W), y: H + 40, r: rand(18, 60) * UNIT, vy: -rand(8, 24) * UNIT, k: (Math.random() * 3) | 0, a: rand(0.08, 0.22), ph: rand(0, TAU) });
+    if (!REDUCED && world.bokeh.length < 16) world.bokeh.push({ x: rand(0, W), y: H + 40, r: rand(18, 60) * UNIT, vy: -rand(8, 24) * UNIT, k: (Math.random() * 3) | 0, a: rand(0.08, 0.22), ph: rand(0, TAU) });
     for (i = world.bokeh.length - 1; i >= 0; i--) {
       var b = world.bokeh[i]; b.y += b.vy * dt; b.ph += dt;
       if (b.y < -b.r * 2) world.bokeh.splice(i, 1);
@@ -1271,6 +1327,21 @@
     // blade trails
     for (i = 0; i < trails.length; i++) drawTrail(trails[i]);
 
+    // keyboard blade cursor
+    if (kb.seen && game.state !== 'paused') {
+      ctx.save();
+      ctx.strokeStyle = kb.armed ? '#ffffff' : 'rgba(174,240,255,0.85)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(kb.x, kb.y, 13 * UNIT + 4, 0, TAU); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(kb.x - 20 * UNIT - 4, kb.y); ctx.lineTo(kb.x - 6 * UNIT, kb.y);
+      ctx.moveTo(kb.x + 6 * UNIT, kb.y); ctx.lineTo(kb.x + 20 * UNIT + 4, kb.y);
+      ctx.moveTo(kb.x, kb.y - 20 * UNIT - 4); ctx.lineTo(kb.x, kb.y - 6 * UNIT);
+      ctx.moveTo(kb.x, kb.y + 6 * UNIT); ctx.lineTo(kb.x, kb.y + 20 * UNIT + 4);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // floating texts
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     for (i = 0; i < world.popups.length; i++) {
@@ -1361,25 +1432,34 @@
   /* ------------------------------------------------------------------ */
   var hud = document.getElementById('hud');
   var scoreEl = document.getElementById('score');
+  var scoreChip = scoreEl.parentElement;
   var bestLine = document.getElementById('bestLine');
   var timerEl = document.getElementById('timer');
   var livesEl = document.getElementById('lives');
   var powersEl = document.getElementById('powers');
-  var menu = document.getElementById('menu');
-  var pauseScreen = document.getElementById('pauseScreen');
-  var overScreen = document.getElementById('overScreen');
-  var btnPause = document.getElementById('btnPause');
-  var btnMute = document.getElementById('btnMute');
-  var screens = [menu, pauseScreen, overScreen];
+  var startEl = document.getElementById('start');
+  var overlay = document.getElementById('overlay');
+  var ovTitle = document.getElementById('ov-title');
+  var ovName = document.getElementById('ov-name');
+  var ovText = document.getElementById('ov-text');
+  var ovPrimary = document.getElementById('ov-primary');
+  var ovSecondary = document.getElementById('ov-secondary');
+  var btnPause = document.getElementById('btn-pause');
+  var btnSound = document.getElementById('btn-sound');
 
-  function showScreen(el) {
-    screens.forEach(function (s) { s.classList.toggle('hidden', s !== el); });
+  function buildLives() {
+    var html = '';
+    for (var i = 0; i < game.livesMax; i++) {
+      html += '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 L19 19 M19 5 L5 19"/></svg>';
+    }
+    livesEl.innerHTML = html;
   }
   function updateHud() {
     scoreEl.textContent = game.score;
     bestLine.textContent = 'Best ' + Math.max(best[game.mode], game.score);
     var svgs = livesEl.querySelectorAll('svg');
     for (var i = 0; i < svgs.length; i++) svgs[i].classList.toggle('lost', i < game.misses);
+    livesEl.setAttribute('aria-label', game.lives + (game.lives === 1 ? ' life' : ' lives') + ' left');
     updateTimer();
     updatePowersHud();
   }
@@ -1392,17 +1472,20 @@
   }
   function updatePowersHud() {
     var html = '';
-    if (game.freezeT > 0) html += '<div class="power freeze">FREEZE ' + Math.ceil(game.freezeT) + 's</div>';
-    if (game.doubleT > 0) html += '<div class="power double">DOUBLE ' + Math.ceil(game.doubleT) + 's</div>';
+    if (game.freezeT > 0) html += '<span class="power freeze">FREEZE ' + Math.ceil(game.freezeT) + 's</span>';
+    if (game.doubleT > 0) html += '<span class="power double">DOUBLE ' + Math.ceil(game.doubleT) + 's</span>';
     if (html !== lastPowers) { powersEl.innerHTML = html; lastPowers = html; }
   }
   function refreshBests() {
-    document.getElementById('bestClassic').textContent = 'Best ' + best.classic;
-    document.getElementById('bestTime').textContent = 'Best ' + best.time;
+    var played = store.get('played', 0);
+    document.getElementById('record').textContent =
+      'Best — Gentle ' + best.gentle + ' · Classic ' + best.classic + ' · Time Attack ' + best.time +
+      (played ? ' · ' + played + (played === 1 ? ' run' : ' runs') + ' played' : '') +
+      '. Swipe, or hold Space + arrow keys.';
   }
   function syncMute() {
-    btnMute.classList.toggle('muted', Sound.muted);
-    btnMute.setAttribute('aria-label', Sound.muted ? 'Unmute sound' : 'Mute sound');
+    btnSound.setAttribute('aria-pressed', String(!Sound.muted));
+    btnSound.setAttribute('aria-label', Sound.muted ? 'Sound off' : 'Sound on');
   }
 
   /* ------------------------------------------------------------------ */
@@ -1478,26 +1561,60 @@
     });
     el.addEventListener('click', fire);
   }
-  document.querySelectorAll('.mode-btn').forEach(function (b) {
-    onButton(b, function () { startGame(b.getAttribute('data-mode')); });
-  });
+  onButton(document.getElementById('btn-gentle'), function () { startGame('gentle'); });
+  onButton(document.getElementById('btn-classic'), function () { startGame('classic'); });
+  onButton(document.getElementById('btn-time'), function () { startGame('time'); });
   onButton(btnPause, pauseGame);
-  onButton(document.getElementById('btnResume'), resumeGame);
-  onButton(document.getElementById('btnQuit'), goMenu);
-  onButton(document.getElementById('btnAgain'), function () { startGame(game.mode); });
-  onButton(document.getElementById('btnMenu'), goMenu);
-  onButton(btnMute, function () { Sound.setMuted(!Sound.muted); syncMute(); });
+  onButton(ovPrimary, function () {
+    if (game.state === 'paused') resumeGame();
+    else if (game.state === 'over') startGame(game.mode);
+  });
+  onButton(ovSecondary, goMenu);
+  onButton(btnSound, function () { Sound.setMuted(!Sound.muted); syncMute(); });
+
+  // Keyboard blade: hold Space to arm it, steer with arrows or WASD.
+  var kb = { x: 0, y: 0, armed: false, seen: false, keys: {}, trail: null,
+             stroke: { count: 0, cx: 0, cy: 0, lastSlice: 0 } };
+  var KB_KEYS = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1, a: 1, d: 1, w: 1, s: 1, A: 1, D: 1, W: 1, S: 1 };
+  function kbStep(dt) {
+    if (!kb.seen || game.state === 'paused' || game.state === 'ending') return;
+    var dx = ((kb.keys.ArrowRight || kb.keys.d || kb.keys.D) ? 1 : 0) - ((kb.keys.ArrowLeft || kb.keys.a || kb.keys.A) ? 1 : 0);
+    var dy = ((kb.keys.ArrowDown || kb.keys.s || kb.keys.S) ? 1 : 0) - ((kb.keys.ArrowUp || kb.keys.w || kb.keys.W) ? 1 : 0);
+    if (!dx && !dy) return;
+    var sp = Math.min(W, H) * 1.15, l = Math.hypot(dx, dy);
+    var nx = clamp(kb.x + dx / l * sp * dt, 0, W), ny = clamp(kb.y + dy / l * sp * dt, 0, H);
+    if (kb.armed) {
+      if (!kb.trail) { kb.trail = { pts: [{ x: kb.x, y: kb.y, t: game.now }], active: true }; trails.push(kb.trail); }
+      kb.trail.pts.push({ x: nx, y: ny, t: game.now });
+      if (kb.trail.pts.length > 40) kb.trail.pts.shift();
+      sliceSegment(kb.x, kb.y, nx, ny, kb.stroke);
+    }
+    kb.x = nx; kb.y = ny;
+  }
 
   window.addEventListener('keydown', function (e) {
     Sound.unlock();
     var k = e.key;
+    if (KB_KEYS[k] || k === ' ') {
+      if (document.activeElement === document.body || document.activeElement === cvs) e.preventDefault();
+      if (!kb.seen) { kb.seen = true; kb.x = W / 2; kb.y = H / 2; }
+      if (k === ' ') kb.armed = true; else kb.keys[k] = true;
+      return;
+    }
     if (k === 'p' || k === 'P' || k === 'Escape') {
       if (game.state === 'play') pauseGame(); else if (game.state === 'paused') resumeGame();
     } else if (k === 'm' || k === 'M') {
       Sound.setMuted(!Sound.muted); syncMute();
-    } else if ((k === 'Enter' || k === ' ') && game.state === 'over' && document.activeElement === document.body) {
+    } else if (k === 'Enter' && game.state === 'over' && document.activeElement === document.body) {
       e.preventDefault(); startGame(game.mode);
     }
+  });
+  window.addEventListener('keyup', function (e) {
+    if (e.key === ' ') {
+      kb.armed = false;
+      resolveCombo(kb.stroke);
+      if (kb.trail) { kb.trail.active = false; kb.trail = null; }
+    } else if (KB_KEYS[e.key]) kb.keys[e.key] = false;
   });
 
   document.addEventListener('visibilitychange', function () {
@@ -1525,6 +1642,7 @@
     requestAnimationFrame(frame);
   }
 
+  window.addEventListener('pewplay-theme', function () { buildBackground(); });
   buildBokeh();
   resize();
   refreshBests();
@@ -1548,9 +1666,59 @@
       resolveCombo(st);
       return st;
     },
+    arrange: function (n) {
+      // deterministic scenes for screenshots (1280x720)
+      var mode = n === 2 ? 'time' : n === 3 ? 'gentle' : 'classic';
+      startGame(mode);
+      game.queue.length = 0; game.waveT = 99; game.specialT = 99;
+      function put(type, fx, fy, vx, vy) {
+        var o = launch(type, { x: fx * W, tx: fx * W, h: 0.5 });
+        o.x = fx * W; o.y = fy * H; o.vx = vx || 0; o.vy = vy || 0; o.rot = 0.4; o.spin = 0;
+        return o;
+      }
+      if (n === 1) {
+        put('watermelon', 0.34, 0.42, 30, -60);
+        put('orange', 0.52, 0.3, -20, -40);
+        put('kiwi', 0.66, 0.48, -35, 30);
+        put('bomb', 0.82, 0.34, -25, 60);
+        put('banana', 0.2, 0.62, 45, -90);
+        var st = { count: 0, cx: 0, cy: 0, lastSlice: 0 };
+        sliceSegment(W * 0.24, H * 0.52, W * 0.44, H * 0.34, st);
+        this.trail([[W * 0.2, H * 0.56], [W * 0.3, H * 0.47], [W * 0.4, H * 0.38], [W * 0.48, H * 0.3]]);
+        game.score = 24; updateHud();
+      } else if (n === 2) {
+        put('frost', 0.3, 0.4, 25, -50);
+        put('gold', 0.55, 0.3, -15, -30);
+        put('pineapple', 0.74, 0.46, -30, 20);
+        put('apple', 0.44, 0.58, 20, -70);
+        put('peach', 0.64, 0.62, -20, -60);
+        game.freezeT = 4; game.doubleT = 6; game.timeLeft = 37; game.score = 58;
+        addPopup(W * 0.5, H * 0.52, '4 FRUIT COMBO', '#ffe14d', 44, 3);
+        updateHud();
+      } else {
+        put('coconut', 0.3, 0.44, 25, -50);
+        put('watermelon', 0.56, 0.36, -20, -40);
+        put('orange', 0.76, 0.54, -30, 10);
+        put('kiwi', 0.44, 0.64, 15, -80);
+        var st3 = { count: 0, cx: 0, cy: 0, lastSlice: 0 };
+        sliceSegment(W * 0.46, H * 0.46, W * 0.66, H * 0.28, st3);
+        this.trail([[W * 0.42, H * 0.5], [W * 0.52, H * 0.4], [W * 0.62, H * 0.3], [W * 0.7, H * 0.24]]);
+        game.score = 17; game.misses = 1; game.lives = 4; updateHud();
+      }
+      render();
+    },
+    state: function () {
+      return { state: game.state, mode: game.mode, score: game.score, lives: game.lives,
+               livesMax: game.livesMax, misses: game.misses, sliced: game.sliced,
+               bestCombo: game.bestCombo, timeLeft: game.timeLeft,
+               freezeT: game.freezeT, doubleT: game.doubleT,
+               objects: world.objects.length, halves: world.halves.length,
+               best: { gentle: best.gentle, classic: best.classic, time: best.time } };
+    },
     trail: function (points) {
       var tr = { pts: points.map(function (p, i) { return { x: p[0], y: p[1], t: game.now - (points.length - 1 - i) * 0.008 }; }), active: false };
       trails.push(tr);
     }
   };
+  window.__fruitSlash = window.FruitSlash;
 })();
