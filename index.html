@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0a0a0f">
+  <meta name="theme-color" content="#ffb37a">
   <title>Fruit Slash</title>
   <script src="ui/pewplay-theme.js"></script>
   <link rel="stylesheet" href="ui/pewplay-ui.css">
@@ -17,8 +17,8 @@
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
       <symbol id="i-fruit" viewBox="0 0 100 100">
-        <rect width="100" height="100" rx="20" fill="#2c1356"/>
-        <circle cx="50" cy="58" r="34" fill="#ffb347" opacity=".35"/>
+        <rect width="100" height="100" rx="20" fill="#ffe3c2"/>
+        <circle cx="50" cy="58" r="34" fill="#ff9d3c" opacity=".55"/>
         <path d="M22 62a30 26 0 0 0 56 0z" fill="#1d6a24"/>
         <path d="M27 62a25 21 0 0 0 46 0z" fill="#eafbc8"/>
         <path d="M31 62a21 17 0 0 0 38 0z" fill="#f5384f"/>
@@ -37,13 +37,21 @@
     <p id="sr-status" class="sr-only" aria-live="polite"></p>
 
     <div id="hud" class="hidden">
-      <span class="chip score-chip"><strong id="score">0</strong><small id="bestLine">Best 0</small></span>
-      <span id="timer" class="chip timer hidden">60</span>
-      <span id="lives" class="chip lives hidden" aria-label="Lives left"></span>
-      <span id="powers"></span>
+      <div id="hud-mode">
+        <div class="mode-name" id="hud-mode-name">Classic</div>
+        <div class="mode-sub" id="hud-mode-sub">Three lives, dodge the bombs</div>
+      </div>
+      <div id="scoreboard">
+        <div class="sb-main"><span class="sb-label">SCORE</span><strong id="score">0</strong><small id="bestLine">Best 0</small></div>
+        <div class="sb-side"><span class="sb-label" id="sb-side-label">LIVES</span><span id="lives" aria-label="Lives left"></span><span id="timer" class="hidden">60</span></div>
+      </div>
+      <div id="powers"></div>
     </div>
 
-    <div id="corner">
+    <div id="corner" class="topbar">
+      <button id="btn-fullscreen" class="pp-iconbtn" type="button" aria-label="Enter fullscreen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
       <button id="btn-pause" class="pp-iconbtn hidden" type="button" aria-label="Pause">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
       </button>
@@ -58,24 +66,24 @@
           <svg class="pp-icon" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-fruit"/></svg>
           <div>
             <h1 id="start-title" class="pp-start-title">Fruit Slash</h1>
-            <p class="pp-start-lead">Swipe to slice the flying fruit, chain combos — never touch the bombs.</p>
+            <p class="pp-start-lead">Swipe with finger or mouse to slice the flying fruit and chain combos — never touch the bombs. The red button top-right is fullscreen.</p>
           </div>
         </header>
         <div class="pp-modes">
           <article class="pp-mode">
-            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#ffe9d6"/><circle cx="80" cy="92" r="46" fill="#ffb347" opacity=".45"/><circle cx="52" cy="42" r="17" fill="#ff9d1c"/><path d="M52 25q8-8 16-4-4 8-16 4z" fill="#2f8a2a"/><path d="M96 30a17 15 0 0 1 34 0z" fill="#3c9c34"/><path d="M100 30a13 11 0 0 1 26 0z" fill="#f5384f"/><path d="M18 76Q80 26 142 14" fill="none" stroke="#37b6d9" stroke-width="5" stroke-linecap="round"/><path d="M18 76Q80 26 142 14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><rect x="8" y="8" width="62" height="16" rx="8" fill="#161622"/><text x="39" y="19.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="800" fill="#fff">GENTLE</text></svg>
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#ffe9d6"/><circle cx="80" cy="92" r="46" fill="#ffb347" opacity=".45"/><circle cx="52" cy="42" r="17" fill="#ff9d1c"/><path d="M52 25q8-8 16-4-4 8-16 4z" fill="#2f8a2a"/><path d="M96 30a17 15 0 0 1 34 0z" fill="#3c9c34"/><path d="M100 30a13 11 0 0 1 26 0z" fill="#f5384f"/><path d="M18 76Q80 26 142 14" fill="none" stroke="#37b6d9" stroke-width="5" stroke-linecap="round"/><path d="M18 76Q80 26 142 14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><rect x="8" y="8" width="62" height="16" rx="3" fill="#7a2a1e"/><text x="39" y="19.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="800" fill="#fff">GENTLE</text></svg>
             <h2 class="pp-mode-title">Gentle</h2>
             <p class="pp-mode-text">Five lives, calmer sky: a bomb costs one life, not the run.</p>
             <button id="btn-gentle" class="pp-btn primary" type="button">Play</button>
           </article>
           <article class="pp-mode">
-            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#2c1356"/><circle cx="80" cy="94" r="48" fill="#ffb347" opacity=".3"/><ellipse cx="58" cy="46" rx="24" ry="19" fill="#3c9c34"/><path d="M46 29q-4 17 0 34M58 27v38M70 29q4 17 0 34" stroke="#14501b" stroke-width="5" fill="none"/><circle cx="112" cy="40" r="15" fill="#1c1e2e"/><rect x="106" y="20" width="12" height="7" rx="2" fill="#8a8fa8"/><circle cx="112" cy="40" r="7" fill="#e8213a"/><path d="M112 35v6M112 44v.5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M14 80Q66 34 128 18" fill="none" stroke="#aef0ff" stroke-width="5" stroke-linecap="round"/><rect x="8" y="8" width="66" height="16" rx="8" fill="#161622"/><text x="41" y="19.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="800" fill="#fff">CLASSIC</text></svg>
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#ffd9b8"/><circle cx="80" cy="94" r="48" fill="#ffb347" opacity=".3"/><ellipse cx="58" cy="46" rx="24" ry="19" fill="#3c9c34"/><path d="M46 29q-4 17 0 34M58 27v38M70 29q4 17 0 34" stroke="#14501b" stroke-width="5" fill="none"/><circle cx="112" cy="40" r="15" fill="#1c1e2e"/><rect x="106" y="20" width="12" height="7" rx="2" fill="#8a8fa8"/><circle cx="112" cy="40" r="7" fill="#e8213a"/><path d="M112 35v6M112 44v.5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M14 80Q66 34 128 18" fill="none" stroke="#aef0ff" stroke-width="5" stroke-linecap="round"/><rect x="8" y="8" width="66" height="16" rx="3" fill="#7a2a1e"/><text x="41" y="19.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="800" fill="#fff">CLASSIC</text></svg>
             <h2 class="pp-mode-title">Classic</h2>
             <p class="pp-mode-text">The original run: three misses — or one bomb — end it.</p>
             <button id="btn-classic" class="pp-btn primary" type="button">Play</button>
           </article>
           <article class="pp-mode">
-            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#93305e"/><circle cx="44" cy="44" r="17" fill="#7fd6ff"/><path d="M44 31v26M33 37l22 13M55 37L33 50" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="104" cy="40" r="17" fill="#ffd23a"/><path d="M104 28l3.6 7.6 8.4 1-6.2 5.8 1.6 8.2-7.4-4-7.4 4 1.6-8.2-6.2-5.8 8.4-1z" fill="#fff6b0"/><path d="M16 78Q80 30 144 16" fill="none" stroke="#aef0ff" stroke-width="5" stroke-linecap="round"/><rect x="8" y="8" width="52" height="16" rx="8" fill="#161622"/><text x="34" y="19.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="800" fill="#fff">60 SEC</text></svg>
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#ffe0ae"/><circle cx="44" cy="44" r="17" fill="#7fd6ff"/><path d="M44 31v26M33 37l22 13M55 37L33 50" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/><circle cx="104" cy="40" r="17" fill="#ffd23a"/><path d="M104 28l3.6 7.6 8.4 1-6.2 5.8 1.6 8.2-7.4-4-7.4 4 1.6-8.2-6.2-5.8 8.4-1z" fill="#fff6b0"/><path d="M16 78Q80 30 144 16" fill="none" stroke="#aef0ff" stroke-width="5" stroke-linecap="round"/><rect x="8" y="8" width="52" height="16" rx="3" fill="#7a2a1e"/><text x="34" y="19.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="800" fill="#fff">60 SEC</text></svg>
             <h2 class="pp-mode-title">Time Attack</h2>
             <p class="pp-mode-text">60 seconds. Bombs cost 10; Frost Berries freeze time, Golden Plums double points.</p>
             <button id="btn-time" class="pp-btn primary" type="button">Play</button>

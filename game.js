@@ -1,6 +1,6 @@
 /* Fruit Slash - swipe to slice flying fruit, dodge the bombs.
  * PewPlay original, revised 14/12/2026: common pp-start/pp-panel shell,
- * light (dawn) and dark (dusk) sky, a Gentle mode beside the original
+ * tropical dawn market sky (warm dusk in dark theme), a Gentle mode beside the original
  * Classic and Time Attack, keyboard blade (hold Space + arrow keys),
  * aria-live announcements and reduced-motion support. Classic and Time
  * Attack keep their original numbers and saved bests.
@@ -658,12 +658,12 @@
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
     var light = isLight();
     c.fillStyle = light
-      ? linear(c, 0, 0, 0, H, [[0, '#fff3e0'], [0.45, '#ffd9c9'], [0.8, '#ffb7c9'], [1, '#ff9db4']])
-      : linear(c, 0, 0, 0, H, [[0, '#140a30'], [0.45, '#2c1356'], [0.8, '#5c1d66'], [1, '#93305e']]);
+      ? linear(c, 0, 0, 0, H, [[0, '#fff6e3'], [0.42, '#ffe3c2'], [0.78, '#ffc49a'], [1, '#ff9d7a']])
+      : linear(c, 0, 0, 0, H, [[0, '#33161c'], [0.45, '#5c2430'], [0.8, '#8a3a34'], [1, '#b85a38']]);
     c.fillRect(0, 0, W, H);
     var r = seeded(42), m = Math.min(W, H);
     // stars (dusk only)
-    for (var i = 0; i < (light ? 0 : (W * H) / 5000); i++) {
+    for (var i = 0; i < (light ? 0 : (W * H) / 9000); i++) {
       c.fillStyle = 'rgba(255,240,255,' + (0.2 + r() * 0.6) + ')';
       c.beginPath(); c.arc(r() * W, r() * H * 0.6, r() * 1.4 + 0.3, 0, TAU); c.fill();
     }
@@ -671,7 +671,7 @@
     var sx = W * 0.5, sy = H * 1.02, sr = Math.max(m * 0.55, W * 0.32);
     c.fillStyle = radial(c, sx, sy, sr * 0.6, sx, sy, sr * 1.9, [[0, 'rgba(255,140,100,0.32)'], [1, 'rgba(255,120,90,0)']]);
     c.fillRect(0, 0, W, H);
-    c.save(); c.globalAlpha = light ? 0.3 : 0.13; c.translate(sx, sy);
+    c.save(); c.globalAlpha = light ? 0.3 : 0.18; c.translate(sx, sy);
     c.beginPath(); c.arc(0, 0, sr, 0, TAU); c.fillStyle = '#ffb347'; c.fill();
     c.beginPath(); c.arc(0, 0, sr * 0.93, 0, TAU); c.fillStyle = '#fff1d0'; c.fill();
     for (i = 0; i < 12; i++) {
@@ -680,9 +680,23 @@
       c.fillStyle = '#ff9a3a'; c.fill();
     }
     c.restore();
-    // haze bands
-    c.fillStyle = light ? 'rgba(255,255,255,0.16)' : 'rgba(255,170,200,0.06)';
+    // distant green hills + market awning stripes along the bottom
+    c.fillStyle = light ? 'rgba(47,138,42,0.20)' : 'rgba(20,60,28,0.45)';
+    c.beginPath(); c.moveTo(0, H);
+    c.quadraticCurveTo(W * 0.22, H * 0.80, W * 0.48, H * 0.92);
+    c.quadraticCurveTo(W * 0.74, H * 1.02, W, H * 0.86);
+    c.lineTo(W, H); c.closePath(); c.fill();
+    c.fillStyle = light ? 'rgba(255,255,255,0.16)' : 'rgba(255,190,140,0.07)';
     for (i = 0; i < 4; i++) { c.fillRect(0, H * (0.55 + i * 0.09), W, H * 0.025); }
+    var aw = Math.max(34, W / 26);
+    for (i = 0; i * aw < W; i++) {
+      c.fillStyle = i % 2 ? (light ? 'rgba(230,59,78,0.5)' : 'rgba(160,40,50,0.55)')
+                          : (light ? 'rgba(255,250,238,0.55)' : 'rgba(230,200,170,0.4)');
+      c.beginPath();
+      c.moveTo(i * aw, H); c.lineTo(i * aw, H - 16);
+      c.quadraticCurveTo(i * aw + aw / 2, H - 30, (i + 1) * aw, H - 16);
+      c.lineTo((i + 1) * aw, H); c.closePath(); c.fill();
+    }
     // palm fronds in the top corners and leaves at the bottom corners
     var s = m * 0.0024 + Math.max(W, H) * 0.0006;
     drawPalm(c, -20 * s, -30 * s, s, 1, r);
@@ -690,18 +704,19 @@
     drawBush(c, 0, H, s, 1);
     drawBush(c, W, H, s, -1);
     // vignette
-    c.fillStyle = radial(c, W / 2, H / 2, m * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.62, [[0, 'rgba(0,0,0,0)'], [1, light ? 'rgba(120,40,60,0.28)' : 'rgba(8,0,20,0.55)']]);
+    c.fillStyle = radial(c, W / 2, H / 2, m * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.62, [[0, 'rgba(0,0,0,0)'], [1, light ? 'rgba(150,70,40,0.22)' : 'rgba(20,5,8,0.5)']]);
     c.fillRect(0, 0, W, H);
   }
   function drawPalm(c, x, y, s, dir, r) {
-    c.save(); c.translate(x, y); c.scale(dir * s, s);
+    var light = isLight();
+    c.save(); c.globalAlpha = light ? 0.5 : 0.85; c.translate(x, y); c.scale(dir * s, s);
     var fronds = [0.15, 0.55, 0.95, 1.3];
     for (var f = 0; f < fronds.length; f++) {
       var ang = fronds[f], len = 230 - f * 18;
       c.save(); c.rotate(ang - 0.2);
-      c.strokeStyle = '#0d0522'; c.lineWidth = 6; c.lineCap = 'round';
+      c.strokeStyle = light ? '#2c5a24' : '#1c0f14'; c.lineWidth = 6; c.lineCap = 'round';
       c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(len * 0.5, -30, len, 25); c.stroke();
-      c.fillStyle = f % 2 ? '#120830' : '#0d0522';
+      c.fillStyle = f % 2 ? (light ? '#35702c' : '#241118') : (light ? '#2c5a24' : '#1c0f14');
       for (var i = 2; i < 18; i++) {
         var t = i / 18, px = len * t, py = lerp(0, 25, t * t) - Math.sin(t * Math.PI) * 18, ll = (1 - t) * 70 + 18;
         for (var side = -1; side <= 1; side += 2) {
@@ -716,16 +731,17 @@
     c.restore();
   }
   function drawBush(c, x, y, s, dir) {
-    c.save(); c.translate(x, y); c.scale(dir * s, s);
+    var light = isLight();
+    c.save(); c.globalAlpha = light ? 0.55 : 0.9; c.translate(x, y); c.scale(dir * s, s);
     var leaves = [[-0.2, 170], [-0.6, 150], [-1.0, 190], [-1.35, 130]];
     for (var i = 0; i < leaves.length; i++) {
       c.save(); c.rotate(leaves[i][0]);
       var L = leaves[i][1];
-      c.fillStyle = i % 2 ? '#150a2c' : '#1b0d38';
+      c.fillStyle = i % 2 ? (light ? '#2f7a2a' : '#201016') : (light ? '#256b22' : '#2a141c');
       c.beginPath(); c.moveTo(0, 0);
       c.quadraticCurveTo(L * 0.5, -L * 0.42, L, 0);
       c.quadraticCurveTo(L * 0.5, L * 0.42, 0, 0); c.fill();
-      c.strokeStyle = 'rgba(80,40,120,0.5)'; c.lineWidth = 2;
+      c.strokeStyle = 'rgba(20,80,30,0.5)'; c.lineWidth = 2;
       c.beginPath(); c.moveTo(0, 0); c.lineTo(L * 0.92, 0); c.stroke();
       c.restore();
     }
@@ -1040,6 +1056,7 @@
     btnPause.classList.remove('hidden');
     timerEl.classList.toggle('hidden', mode !== 'time');
     livesEl.classList.toggle('hidden', mode === 'time');
+    paintMode();
     buildLives();
     updateHud();
     addPopup(W / 2, H * 0.45, mode === 'time' ? '60 SECONDS!' : 'SLICE!', '#ffffff', 52 * UNIT + 12, 1.0);
@@ -1351,7 +1368,7 @@
       ctx.save(); ctx.translate(pp.x, pp.y); ctx.scale(sc, sc);
       ctx.font = '900 ' + Math.round(pp.size) + 'px ' + FONT;
       ctx.lineWidth = Math.max(4, pp.size * 0.16);
-      ctx.strokeStyle = 'rgba(50,8,45,0.85)';
+      ctx.strokeStyle = 'rgba(90,30,18,0.88)';
       ctx.strokeText(pp.text, 0, 0);
       ctx.fillStyle = pp.color; ctx.fillText(pp.text, 0, 0);
       ctx.restore();
@@ -1446,6 +1463,20 @@
   var ovSecondary = document.getElementById('ov-secondary');
   var btnPause = document.getElementById('btn-pause');
   var btnSound = document.getElementById('btn-sound');
+  var btnFs = document.getElementById('btn-fullscreen');
+  var hudModeName = document.getElementById('hud-mode-name');
+  var hudModeSub = document.getElementById('hud-mode-sub');
+  var sbSideLabel = document.getElementById('sb-side-label');
+  var MODE_INFO = {
+    gentle: ['Gentle', 'Five lives, calmer sky'],
+    classic: ['Classic', 'Three lives, dodge the bombs'],
+    time: ['Time Attack', '60 seconds, bombs cost 10']
+  };
+  function paintMode() {
+    hudModeName.textContent = MODE_INFO[game.mode][0];
+    hudModeSub.textContent = MODE_INFO[game.mode][1];
+    sbSideLabel.textContent = game.mode === 'time' ? 'SECONDS' : 'LIVES';
+  }
 
   function buildLives() {
     var html = '';
@@ -1572,6 +1603,31 @@
   onButton(ovSecondary, goMenu);
   onButton(btnSound, function () { Sound.setMuted(!Sound.muted); syncMute(); });
 
+  // fullscreen: pulsante rosso dentro il gioco, anche in menu; nascosto
+  // se non supportato (Safari iPhone) o se la richiesta viene rifiutata.
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported() {
+    var el = document.documentElement;
+    return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+              (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function syncFs() { btnFs.setAttribute('aria-label', fsElement() ? 'Exit fullscreen' : 'Enter fullscreen'); }
+  if (!fsSupported()) btnFs.classList.add('hidden');
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  function toggleFs() {
+    try {
+      var pr;
+      if (fsElement()) pr = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else {
+        var el = document.documentElement;
+        pr = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen();
+      }
+      if (pr && pr.catch) pr.catch(function () { btnFs.classList.add('hidden'); });
+    } catch (err) { btnFs.classList.add('hidden'); }
+  }
+  onButton(btnFs, toggleFs);
+
   // Keyboard blade: hold Space to arm it, steer with arrows or WASD.
   var kb = { x: 0, y: 0, armed: false, seen: false, keys: {}, trail: null,
              stroke: { count: 0, cx: 0, cy: 0, lastSlice: 0 } };
@@ -1602,6 +1658,7 @@
       return;
     }
     if (k === 'p' || k === 'P' || k === 'Escape') {
+      if (k === 'Escape' && fsElement()) return; // Esc esce dal fullscreen, niente pausa
       if (game.state === 'play') pauseGame(); else if (game.state === 'paused') resumeGame();
     } else if (k === 'm' || k === 'M') {
       Sound.setMuted(!Sound.muted); syncMute();
