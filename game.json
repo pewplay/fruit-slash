@@ -1,9 +1,9 @@
 {
   "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
   "title": "Fruit Slash",
-  "description": "Swipe to slice juicy fruit tossed into a tropical sky, chain combos and dodge the bombs in this free arcade game you play in your browser.",
+  "description": "Swipe to slice juicy fruit tossed into a tropical dawn sky, chain combos and dodge the bombs in this free arcade game you play in your browser.",
   "about": "Fruit Slash throws watermelons, oranges, apples, kiwis, bananas, pineapples, peaches and coconuts up from the bottom of the screen, and your blade does the rest. Swipe through them and every fruit splits along the exact angle of your cut, spraying juice and leaving a colourful splat that slowly fades away.\n\nGentle mode gives you five lives in a calmer sky, and a sliced bomb only costs one of them. Classic is the original run: three lives, every fruit that falls back down uncut costs one, and slicing a bomb ends the run on the spot. Time Attack is a frantic 60-second sprint where bombs only cost you points, while rare Frost Berries stop the clock and slow everything down and Golden Plums double your points for a few seconds.\n\nThe real fun is in the combos. Cut three or more fruits in a single swipe to earn bonus points, read the arcs to line up long chains, and keep your blade well away from the glowing red bombs. Your best score for each mode is saved.",
-  "howToPlay": "Drag your finger or hold the mouse button and swipe across fruit to slice it; each fruit is worth 1 point. On a keyboard, hold Space and steer the blade with the arrow keys. Cutting three or more fruits in one swipe gives a combo bonus equal to the number of fruits. In Gentle you have five lives and a bomb costs one; in Classic you have three lives and a bomb ends the run. In Time Attack you have 60 seconds, bombs cost 10 points, and special fruits freeze the timer or double your points.",
+  "howToPlay": "Drag your finger or hold the mouse button and swipe across fruit to slice it; each fruit is worth 1 point. On a keyboard, hold Space and steer the blade with the arrow keys. Cutting three or more fruits in one swipe gives a combo bonus equal to the number of fruits. In Gentle you have five lives and a bomb costs one; in Classic you have three lives and a bomb ends the run. In Time Attack you have 60 seconds, bombs cost 10 points, and special fruits freeze the timer or double your points. The red button top-right switches fullscreen on and off; Esc leaves fullscreen without pausing.",
   "controls": [
     {
       "input": "Swipe",
@@ -19,11 +19,15 @@
     },
     {
       "input": "P / Esc",
-      "action": "Pause or resume"
+      "action": "Pause or resume (Esc leaves fullscreen first, without pausing)"
     },
     {
       "input": "M",
       "action": "Mute or unmute sound"
+    },
+    {
+      "input": "Red button (top-right)",
+      "action": "Enter or leave fullscreen"
     }
   ],
   "tips": [
